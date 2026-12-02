@@ -145,6 +145,8 @@ button{font:inherit;color:inherit;cursor:pointer}
 .cre input{appearance:none;-webkit-appearance:none;width:30px;height:30px;min-height:0;padding:0;border-radius:9px;border:2px solid var(--line);background:var(--bg);display:grid;place-content:center;flex:none;margin:0;cursor:pointer}
 .cre input:checked{background:var(--p);border-color:var(--p)}.cre input:checked::after{content:"✓";color:#fff;font-weight:700;font-size:17px}
 .wnudge{margin:0 16px 10px;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--w) 16%,transparent);color:var(--ink);font-size:14px}
+.close .cmb{display:flex;align-items:center;gap:10px;padding:10px 16px;border-top:1px solid var(--line)}.close .cmb div{flex:1;font-size:14px}.close .cmb small{display:block;color:var(--mute);font-size:12px}
+.close .cmb .chip{flex:none}.close .lead{margin:0 16px 10px;font-size:14px;color:var(--mute)}
 .wquick[hidden]{display:none}.wquick{display:flex;align-items:center;gap:8px;margin:0 0 12px;padding:8px 10px 8px 12px;border-radius:14px;background:color-mix(in srgb,var(--w) 16%,transparent);font-size:14px}.wquick span{flex:1}.wquick .chip{min-height:36px;padding:0 12px}
 .wfree{display:flex;gap:8px;padding:0 16px 12px}.wfree input{flex:1;min-height:40px}.wfree .chip{flex:none}
 .wbell{display:block;width:calc(100% - 32px);margin:0 16px 14px;min-height:38px;border-radius:12px;border:1px dashed var(--line);background:transparent;color:var(--mute);font-size:14px}
@@ -242,6 +244,11 @@ input{width:100%;font:16px Inter,sans-serif;color:var(--ink);background:var(--bg
   </div>
 
   <div class="card" id="trainCard" hidden></div>
+  <div class="card weigh" id="weighCard" hidden>
+    <div class="ch"><h2>⚖ Pesa-te hoje</h2><span class="k" id="weighTxt"></span></div>
+    <div class="wfree"><input id="weighIn" type="text" inputmode="decimal" placeholder="Peso (kg), ex.: 52,8" aria-label="Peso em kg"><button class="chip" id="weighOk">Guardar</button></div>
+  </div>
+  <div class="card close" id="closeCard" hidden></div>
   <div id="meals"></div>
   <p class="note" id="status">A carregar…</p>
 </section>
@@ -272,10 +279,13 @@ input{width:100%;font:16px Inter,sans-serif;color:var(--ink);background:var(--bg
   <div class="rows">
     <button class="row" id="profile"><span class="grow">Perfil e objetivo<small id="proftxt">Peso, altura, atividade e objetivo</small></span><span class="go">›</span></button>
     <button class="row" id="goals"><span class="grow">Ajustar metas à mão e chave da IA<small>Calorias, macros, água e chave Gemini</small></span><span class="go">›</span></button>
+    <button class="row" id="bkOut"><span class="grow">Cópia de segurança<small>Guarda num ficheiro os dados da Intake e do Output</small></span><span class="go">⤓</span></button>
+    <button class="row" id="bkIn"><span class="grow">Restaurar cópia<small>Repõe os dados a partir de um ficheiro de cópia</small></span><span class="go">⤒</span></button>
+    <input type="file" id="bkFile" accept=".json,application/json" hidden>
     <button class="row" id="cloud"><span class="grow">Google Drive<small id="cloudtxt">Sincronizar entre telemóvel e PC</small></span><span class="go">☁</span></button>
   </div>
   <p class="note">Valores da lista base são aproximados (por 100 g).</p>
-  <p class="note">Intake · versão 24 · 02/12/2026</p>
+  <p class="note">Intake · versão 27 · 02/12/2026</p>
 </section>
 </div>
 
@@ -412,7 +422,7 @@ input{width:100%;font:16px Inter,sans-serif;color:var(--ink);background:var(--bg
 <script>
 {
 const BASE=[["Arroz branco cozido",130,2.7,28,0.3],["Massa cozida",158,5.8,31,0.9],["Batata cozida",87,1.9,20,0.1],["Batata-doce cozida",86,1.6,20,0.1],["Pão de mistura",250,9,48,2.5],["Aveia em flocos",389,16.9,66,6.9],["Peito de frango grelhado",165,31,0,3.6],["Peito de peru",135,29,0,1.5],["Carne de vaca magra",187,26,0,9],["Salmão",208,20,0,13],["Pescada cozida",85,18,0,1],["Atum ao natural (lata)",116,26,0,1],["Ovo inteiro",143,12.6,0.7,9.5],["Claras de ovo",52,11,0.7,0.2],["Leite meio-gordo",47,3.3,4.8,1.6],["Iogurte grego natural",97,9,4,5],["Queijo flamengo",350,26,0,27],["Fiambre de peru",105,18,2,2.5],["Whey protein",400,80,8,6],["Feijão cozido",127,8.7,22.8,0.5],["Grão-de-bico cozido",164,8.9,27,2.6],["Brócolos",35,2.4,7,0.4],["Alface",15,1.4,2.9,0.2],["Tomate",18,0.9,3.9,0.2],["Banana",89,1.1,23,0.3],["Maçã",52,0.3,14,0.2],["Laranja",47,0.9,12,0.1],["Azeite",884,0,0,100],["Manteiga de amendoim",588,25,20,50],["Amêndoas",579,21,22,50],["Chocolate negro 70%",598,7.8,46,43]].map(([n,k,p,c,f])=>({n,k,p,c,f}));
-const MEALS=[["pa","Pequeno-almoço"],["al","Almoço"],["la","Lanche"],["ja","Jantar"]];
+const MEALS=[["pa","Pequeno-almoço"],["lm","Lanche da manhã"],["al","Almoço"],["la","Lanche da tarde"],["ja","Jantar"],["ce","Ceia"]];
 const DEF={kcal:2300,p:150,c:250,f:75,water:2000,foods:[]};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
@@ -510,7 +520,13 @@ function trainOf(d){const k=key(d),out=[];let db=null;try{db=JSON.parse(localSto
   for(const w of (db&&db.workouts)||[]){const t=new Date(w.start);t.setHours(12,0,0,0);if(key(t)===k)out.push(w)}
   try{const c=JSON.parse(localStorage.getItem("out:cur"));if(c){const t=new Date(c.start);t.setHours(12,0,0,0);if(key(t)===k&&!out.some(w=>w.id===c.id))out.push({...c,live:1})}}catch(e){}
   return out.sort((a,b)=>a.start-b.start)}
-function renderTrain(TR){const el=$("trainCard");if(!TR.length){el.hidden=true;return}el.hidden=false;
+function nextTrain(){let db=null;try{db=JSON.parse(localStorage.getItem("out:data"))}catch(e){}if(!db||!(db.routines||[]).length)return null;
+  const g=(db.workouts||[]).filter(w=>!w.swim&&(w.ex||[]).length).sort((a,b)=>b.start-a.start)[0],i=g?db.routines.findIndex(r=>r.name===g.title):-1;
+  return {next:db.routines[(i+1)%db.routines.length].name,last:g}}
+function renderTrain(TR){const el=$("trainCard");if(!TR.length){const t=new Date();t.setHours(12,0,0,0);const nt=Math.round((cur-t)/864e5)===0&&nextTrain();
+    if(!nt){el.hidden=true;return}el.hidden=false;
+    el.innerHTML=`<a class="it" href="../output/" style="text-decoration:none;color:inherit"><div class="n"><div>🏋 Próximo treino: <b>${esc(nt.next)}</b></div><div>${nt.last?`Último: ${esc(nt.last.title)} · ${new Date(nt.last.start).toLocaleDateString("pt-PT",{weekday:"long",day:"numeric",month:"numeric"})}`:"Abre o Output para começar"}</div></div><span class="kk">›</span></a>`;return}
+  el.hidden=false;
   const kc=TR.reduce((a,w)=>a+wKcal(w),0),b=S.tb||0;
   el.innerHTML=`<div class="ch"><h2>Treino</h2><span class="k">≈ ${kc} kcal gastas</span></div>`+
     TR.map(w=>`<a class="it" href="../output/" style="text-decoration:none;color:inherit"><div class="n"><div>${w.swim?"🏊":"🏋"} ${esc(w.title)}${w.live?" · a decorrer":""}</div><div>${w.swim?`${w.swim.m} m · ${w.swim.min} min`:`${Math.round(((w.end||Date.now())-w.start)/60000)} min · ${(w.ex||[]).length} exercícios`}</div></div><span class="kk">${wKcal(w)}</span></a>`).join("")+
@@ -532,6 +548,7 @@ function render(){
   const mk=MEALS.map(([id,n])=>[n,tot(D.entries.filter(e=>e.meal===id)).k]),mx=Math.max(1,...mk.map(x=>x[1]));
   $("permeal").innerHTML=T.k?mk.map(([n,k])=>`<div class="r"><span>${n}</span><div class="bar"><i style="width:${k/mx*100}%;background:var(--acc)"></i></div><span>${r0(k)}</span></div>`).join("")+
     `<p class="small" style="margin:0">Total ${r0(T.k)} kcal de ${KG}.</p>`:`<p class="small">Ainda não registaste nada neste dia.</p>`;
+  renderClose(CG);renderWeigh();
   $("creCk").checked=!!D.cre;{let n=0;for(let i=D.cre?0:1;i<400;i++){const v=i===0?D:L.get("d-"+key(new Date(cur.getTime()-i*864e5)));if(v&&v.cre)n++;else break}
     $("creTxt").textContent=D.cre?(n>1?`Tomada ✓ · ${n} dias seguidos`:"Tomada hoje ✓"):(n?`Ainda não tomaste hoje · ${n} dia${n>1?"s":""} seguido${n>1?"s":""} até ontem`:"Ainda não tomaste hoje")}
   $("wk").textContent=`${D.water} / ${S.water} ml`;{const w=waterDue();$("wNudge").hidden=!w;if(w)$("wNudge").textContent=w;document.querySelector(".card.water").classList.toggle("due",!!w)}
@@ -562,7 +579,7 @@ function calc(){const g=+$("fg").value||0,m=g/100;const [k,p,c,f]=F.map(x=>+x.va
 function preview(){const v=calc();$("pv").innerHTML=`<span><b>${r0(v.kcal)}</b>kcal</span><span><b>${r1(v.p)}</b>P</span><span><b>${r1(v.c)}</b>H</span><span><b>${r1(v.f)}</b>G</span>`}
 function setMeal(m){meal=m;$("addT").textContent="Adicionar · "+MEALS.find(x=>x[0]===m)[1];
   $("mealpick").innerHTML=MEALS.map(([id,n])=>`<button data-meal="${id}" class="${id===m?"on":""}">${n}</button>`).join("")}
-function mealNow(){const h=new Date().getHours();return h<11?"pa":h<16?"al":h<19?"la":"ja"}
+function mealNow(){const h=new Date().getHours();return h<10?"pa":h<12?"lm":h<15?"al":h<19?"la":h<22?"ja":"ce"}
 function openAdd(m){wQuickShow();setMeal(m);PCODE=null;EDIT=null;$("addOk").textContent="Adicionar";$("prod").hidden=true;document.querySelector(".photo").hidden=false;$("searchBox").hidden=false;$("prod")._f=null;$("prod")._pq=null;["uN","uL","uG"].forEach(i=>$(i).value="");
   $("q").value="";$("fn").value="";$("fg").value=100;F.forEach(x=>x.value="");$("hint").value="";$("aiOut").innerHTML="";AI=[];search();preview();$("ovAdd").classList.add("on")}
 
@@ -771,6 +788,44 @@ function waterDue(dd){ // quanto devias ter bebido até agora (dia acordado 8h�
   return got<exp-400?`💧 A esta hora já devias ir em ~${exp} ml e vais em ${got}. Bebe um copo agora e soma aqui.`:""}
 
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")render()});
+/* ---- fechar o dia: o que comer para chegar aos hidratos e à proteína ---- */
+const QF={ // porções típicas (valores aproximados): nome, g, kcal, P, H, G
+ leite:["Leite meio-gordo (300 ml)",309,141,10,14.4,4.8],banana:["Banana",120,107,1.3,27,0.4],aveia:["Flocos de aveia (60 g)",60,225,7.8,36,4.2],
+ pao:["Pão (2 fatias)",60,160,5.4,30,1.5],arroz:["Arroz cozido (200 g)",200,260,5,56,0.6],massa:["Massa cozida (200 g)",200,300,10,60,1.8],
+ sumo:["Sumo de laranja (300 ml)",300,135,2,30,0.5],tamaras:["Tâmaras (40 g)",40,113,1,30,0.1],skyr:["Skyr natural (150 g)",150,95,16,6,0.3],
+ atum:["Atum ao natural (lata)",80,90,20,0,1],ovos:["Ovos (2)",110,155,13,1,11],mel:["Mel (1 colher)",20,61,0.1,16.5,0],amend:["Manteiga de amendoim (1 colher)",20,118,5,3,10],choco:["Leite com chocolate (250 ml)",258,180,8,28,4]};
+const QC=[["🥤 Batido",["leite","banana","aveia"]],["🥤 Batido + mel",["leite","banana","aveia","mel"]],["🥪 Pão com atum",["pao","atum"]],["🍚 Arroz extra",["arroz"]],["🍝 Massa extra",["massa"]],
+ ["🧃 Sumo + tâmaras",["sumo","tamaras"]],["🥣 Skyr com aveia e mel",["skyr","aveia","mel"]],["🍌 Banana + pão com manteiga de amendoim",["banana","pao","amend"]],["🍫 Leite com chocolate + banana",["choco","banana"]],["🍳 Ovos + pão",["ovos","pao"]]];
+function renderClose(CG){const el=$("closeCard"),t=new Date();t.setHours(12,0,0,0);const today=Math.round((cur-t)/864e5)===0,h=new Date().getHours();
+  const T=tot(D.entries),rc=CG-T.c,rp=S.p-T.p;
+  const jantou=D.entries.some(e=>e.meal==="ja");if(!today||!(h>=21||(h>=19&&jantou))||(rc<30&&rp<15)){el.hidden=true;return} // depois do jantar (ou a partir das 21h)
+  const sum=ks=>ks.reduce((a,k)=>({k:a.k+QF[k][2],p:a.p+QF[k][3],c:a.c+QF[k][4]}),{k:0,p:0,c:0});
+  const sc=QC.map(([n,ks])=>{const v=sum(ks);return {n,ks,v,score:Math.abs(Math.max(rc,0)-v.c)+1.5*Math.max(0,Math.max(rp,0)-v.p)+(v.c>rc+40?40:0)}}).sort((a,b)=>a.score-b.score).slice(0,3);
+  el.hidden=false;el.innerHTML=`<div class="ch"><h2>Fechar o dia</h2></div><p class="lead">Faltam <b>${Math.max(0,Math.round(rc))} g de hidratos</b>${rp>=15?` e <b>${Math.round(rp)} g de proteína</b>`:""}. Ideias rápidas:</p>`+
+    sc.map((x,i)=>`<div class="cmb"><div>${x.n}<small>${x.ks.map(k=>QF[k][0]).join(" + ")} · ${Math.round(x.v.c)} g H · ${Math.round(x.v.p)} g P · ${Math.round(x.v.k)} kcal</small></div><button class="chip" data-qc="${QC.findIndex(q=>q[0]===x.n)}">Registar</button></div>`).join("")+
+    `<p class="small" style="margin:6px 16px 12px">Valores aproximados de porções normais.</p>`}
+$("closeCard").addEventListener("click",e=>{const b=e.target.closest("[data-qc]");if(!b)return;const [n,ks]=QC[+b.dataset.qc],ml="ce"; // o que falta para fechar o dia vai para a ceia
+  D.entries.push(...ks.map(k=>{const f=QF[k];return {id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),meal:ml,name:f[0],g:f[1],kcal:f[2],p:f[3],c:f[4],f:f[5]}}));
+  save("d-"+key(cur),D);render();toast(`Registado na ceia: ${n.replace(/^\S+\s/,"")}`)});
+/* ---- lembrete de pesagem (1×/semana) ---- */
+function renderWeigh(){const el=$("weighCard"),t=new Date();t.setHours(12,0,0,0);const today=Math.round((cur-t)/864e5)===0;
+  const W=(S.weights||[]).slice().sort((a,b)=>a.d<b.d?-1:1),last=W[W.length-1],days=last?Math.floor((Date.now()-new Date(last.d+"T12:00").getTime())/864e5):999;
+  el.hidden=!today||days<7;if(!el.hidden)$("weighTxt").textContent=last?`última: ${String(last.kg).replace(".",",")} kg há ${days} dias`:"ainda sem pesagens"}
+$("weighOk").onclick=()=>{const kg=+String($("weighIn").value).replace(",",".");if(!(kg>=30&&kg<=300)){$("weighIn").focus();return}
+  const today=key(new Date());S.weights=[...(S.weights||[]).filter(x=>x.d!==today),{d:today,kg}].sort((a,b)=>a.d<b.d?-1:1).slice(-400);if(S.profile)S.profile.w=kg;
+  save("settings",S);$("weighIn").value="";render();toast(`Peso guardado: ${String(kg).replace(".",",")} kg`)};
+$("weighIn").onkeydown=e=>{if(e.key==="Enter")$("weighOk").click()};
+/* ---- cópia de segurança (Intake + Output, mesmo site) ---- */
+const BK_SKIP=/^(cal:gtok|cal:gkey|cal:gmodels|cal:gmodel|out:gtok)$/;
+$("bkOut").onclick=()=>{const keys={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(/^(out|cal):/.test(k)&&!BK_SKIP.test(k))keys[k]=localStorage.getItem(k)}
+  const blob=new Blob([JSON.stringify({app:"jpribas-backup",v:1,t:Date.now(),keys})],{type:"application/json"}),a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);a.download=`copia-output-intake-${key(new Date())}.json`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);toast(`Cópia criada (${Object.keys(keys).length} registos).`)};
+$("bkIn").onclick=()=>$("bkFile").click();
+$("bkFile").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;let j;try{j=JSON.parse(await f.text())}catch(_){toast("Ficheiro inválido.");return}
+  if(!j||j.app!=="jpribas-backup"||!j.keys){toast("Isto não é uma cópia da Intake/Output.");return}
+  if(!confirm(`Restaurar a cópia de ${new Date(j.t).toLocaleDateString("pt-PT")}? Os dados atuais da Intake e do Output neste aparelho são substituídos.`))return;
+  for(const k of Object.keys(localStorage))if(/^(out|cal):/.test(k)&&!BK_SKIP.test(k))localStorage.removeItem(k);
+  for(const [k,v] of Object.entries(j.keys))if(/^(out|cal):/.test(k))localStorage.setItem(k,v);location.reload()};
 $("creCk").onchange=e=>{D.cre=e.target.checked;save("d-"+key(cur),D);render()};
 document.querySelectorAll("[data-w]").forEach(b=>b.onclick=()=>{D.water=Math.max(0,D.water+ +b.dataset.w);save("d-"+key(cur),D);render()});
 $("q").oninput=search;
@@ -912,7 +967,7 @@ function renderMeals(){const M=S.meals||[];
 $("smeals").addEventListener("click",e=>{
   const u=e.target.closest("[data-usemeal]");if(u){const m=(S.meals||[])[+u.dataset.usemeal];if(!m)return;const ml=mealNow();
     D.entries.push(...m.items.map(x=>({...x,meal:ml,id:Date.now().toString(36)+Math.random().toString(36).slice(2,6)})));save("d-"+key(cur),D);render();showTab("diario");
-    $("status").textContent=`Adicionei "${m.n}" (${r0(tot(m.items).k)} kcal) ao ${MEALS.find(x=>x[0]===ml)[1].toLowerCase()}.`;return}
+    $("status").textContent=`Adicionei "${m.n}" (${r0(tot(m.items).k)} kcal) em ${MEALS.find(x=>x[0]===ml)[1]}.`;return}
   const d=e.target.closest("[data-delmeal]");if(d){S.meals.splice(+d.dataset.delmeal,1);save("settings",S);renderMeals()}
 });
 $("foods").addEventListener("click",e=>{
