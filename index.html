@@ -139,6 +139,11 @@ button{font:inherit;color:inherit;cursor:pointer}
 .it .n div:last-child{color:var(--mute);font-size:13px}
 .it .kk{font-family:Outfit;font-weight:600;white-space:nowrap}
 .del{width:36px;height:36px;border-radius:10px;border:0;background:transparent;color:var(--mute);font-size:18px}
+.phrow{display:flex;gap:8px}.phrow .photobtn{flex:1}.phrow .photobtn.alt{flex:0 0 auto;padding:0 16px;background:var(--bg);color:var(--ink);border:1px solid var(--line)}
+.cre .crow{display:flex;align-items:center;gap:14px;padding:14px 16px;cursor:pointer;margin:0;font-size:16px;color:var(--ink)}
+.cre .crow small{display:block;color:var(--mute);font-size:13px}.cre .grow{flex:1}
+.cre input{appearance:none;-webkit-appearance:none;width:30px;height:30px;min-height:0;padding:0;border-radius:9px;border:2px solid var(--line);background:var(--bg);display:grid;place-content:center;flex:none;margin:0;cursor:pointer}
+.cre input:checked{background:var(--p);border-color:var(--p)}.cre input:checked::after{content:"✓";color:#fff;font-weight:700;font-size:17px}
 .water .cups{display:flex;gap:8px;padding:0 16px 14px;flex-wrap:wrap}
 .chip{min-height:40px;padding:0 14px;border-radius:20px;border:1px solid var(--line);background:var(--bg)}
 .note{color:var(--mute);font-size:13px;text-align:center;margin:18px 0 0}
@@ -215,6 +220,10 @@ input{width:100%;font:16px Inter,sans-serif;color:var(--ink);background:var(--bg
     <div class="dots"><button id="sPrev" aria-label="Página anterior">‹</button><i class="on"></i><i></i><i></i><button id="sNext" aria-label="Página seguinte">›</button></div>
   </section>
 
+  <div class="card cre">
+    <label class="crow"><input type="checkbox" id="creCk"><span class="grow"><b>Creatina</b><small id="creTxt">Toma a dose de hoje</small></span></label>
+  </div>
+
   <div class="card water">
     <div class="ch"><h2>Água</h2><span class="k" id="wk">0 / 2000 ml</span></div>
     <div class="bar" style="margin:0 16px 12px"><i id="wbar" style="background:var(--w);width:0"></i></div>
@@ -259,7 +268,7 @@ input{width:100%;font:16px Inter,sans-serif;color:var(--ink);background:var(--bg
     <button class="row" id="cloud"><span class="grow">Google Drive<small id="cloudtxt">Sincronizar entre telemóvel e PC</small></span><span class="go">☁</span></button>
   </div>
   <p class="note">Valores da lista base são aproximados (por 100 g).</p>
-  <p class="note">Intake · versão 21 · 25/11/2026</p>
+  <p class="note">Intake · versão 22 · 02/12/2026</p>
 </section>
 </div>
 
@@ -290,7 +299,8 @@ input{width:100%;font:16px Inter,sans-serif;color:var(--ink);background:var(--bg
   <h2 id="addT">Adicionar</h2>
   <div class="mealpick" id="mealpick"></div>
   <div class="photo">
-    <button class="photobtn" id="photoBtn">📷 Calcular por foto</button>
+    <div class="phrow"><button class="photobtn" id="photoBtn">📷 Tirar foto</button><button class="photobtn alt" id="galBtn" aria-label="Escolher da galeria">🖼 Galeria</button></div>
+    <input id="camIn" type="file" accept="image/*" capture="environment" hidden>
     <input id="photoIn" type="file" accept="image/*" hidden>
     <input id="hint" placeholder="Pista opcional: ex. prato com 200 g de arroz" autocomplete="off">
     <button class="chip" id="aiStop" hidden>Cancelar análise</button>
@@ -514,6 +524,8 @@ function render(){
   const mk=MEALS.map(([id,n])=>[n,tot(D.entries.filter(e=>e.meal===id)).k]),mx=Math.max(1,...mk.map(x=>x[1]));
   $("permeal").innerHTML=T.k?mk.map(([n,k])=>`<div class="r"><span>${n}</span><div class="bar"><i style="width:${k/mx*100}%;background:var(--acc)"></i></div><span>${r0(k)}</span></div>`).join("")+
     `<p class="small" style="margin:0">Total ${r0(T.k)} kcal de ${KG}.</p>`:`<p class="small">Ainda não registaste nada neste dia.</p>`;
+  $("creCk").checked=!!D.cre;{let n=0;for(let i=D.cre?0:1;i<400;i++){const v=i===0?D:L.get("d-"+key(new Date(cur.getTime()-i*864e5)));if(v&&v.cre)n++;else break}
+    $("creTxt").textContent=D.cre?(n>1?`Tomada ✓ · ${n} dias seguidos`:"Tomada hoje ✓"):(n?`Ainda não tomaste hoje · ${n} dia${n>1?"s":""} seguido${n>1?"s":""} até ontem`:"Ainda não tomaste hoje")}
   $("wk").textContent=`${D.water} / ${S.water} ml`;
   $("wbar").style.width=Math.min(D.water/S.water*100,100)+"%";
   $("meals").innerHTML=MEALS.map(([id,name])=>{
@@ -690,7 +702,9 @@ function aiAdd(){
   save("d-"+key(cur),D);save("settings",S);
   $("ovAdd").classList.remove("on");render();
 }
-$("photoBtn").onclick=()=>$("photoIn").click();
+$("photoBtn").onclick=()=>$("camIn").click(); // abre a câmara: a foto não fica guardada na galeria
+$("galBtn").onclick=()=>$("photoIn").click();
+$("camIn").onchange=e=>{const f=e.target.files[0];e.target.value="";if(f)analyse(f)};
 $("aiStop").onclick=()=>{if(aiAbort)aiAbort.abort()};
 $("photoIn").onchange=e=>{const f=e.target.files[0];e.target.value="";if(f)analyse(f)};
 $("aiOut").addEventListener("input",e=>{const i=e.target.dataset.aiG;if(i!==undefined){AI[i].g=+e.target.value||0;$("aik"+i).textContent=r0(AI[i].k*AI[i].g/100);aiTot()}});
@@ -734,6 +748,7 @@ $("meals").addEventListener("click",e=>{
     D.entries.push(...Y.map(x=>({...x,id:Date.now().toString(36)+Math.random().toString(36).slice(2,6)})));save("d-"+key(cur),D);render();$("status").textContent=`Copiei ${Y.length} alimentos de ontem.`;return}
   const ed=e.target.closest("[data-edit]");if(ed)openEdit(ed.dataset.edit);
 });
+$("creCk").onchange=e=>{D.cre=e.target.checked;save("d-"+key(cur),D);render()};
 document.querySelectorAll("[data-w]").forEach(b=>b.onclick=()=>{D.water=Math.max(0,D.water+ +b.dataset.w);save("d-"+key(cur),D);render()});
 $("q").oninput=search;
 $("res").onclick=e=>{const b=e.target.closest("[data-i]");if(b)pick($("res")._list[+b.dataset.i])};
@@ -975,7 +990,7 @@ Responde APENAS com JSON: {"name":"...","kcal100":0,"p100":0,"c100":0,"f100":0,"
     if(!units.length&&$("prod")._pq)units.push(...$("prod")._pq);f.units=units;$("prod")._f=f;
     showProd(`<b>${esc(name)}</b><span class="src">Código ${esc(PCODE)} · lido da tabela pelo Gemini — confirma os valores</span>`+fillFood(f,units));
   }catch(err){$("prod").innerHTML=old;$("prod").insertAdjacentHTML("beforeend",`<span class="src">${esc(err.message||"Não consegui ler a tabela.")}</span>`)}
-  $("photoBtn").textContent="📷 Calcular por foto";$("photoBtn").disabled=false;
+  $("photoBtn").textContent="📷 Tirar foto";$("photoBtn").disabled=false;
 };
 /* ---- assistente de metas (1.ª vez e em Mais → Perfil) ---- */
 const W={sex:null,act:null,goal:null,rate:null};
@@ -1043,7 +1058,7 @@ function profTxt(){const p=S.profile;$("proftxt").textContent=p?`${String(p.w).r
 /* ---- botão + ---- */
 $("plus").onclick=()=>{$("plMsg").textContent="";$("ovPlus").classList.add("on")};
 $("plX").onclick=()=>$("ovPlus").classList.remove("on");
-$("pPhoto").onclick=()=>{$("ovPlus").classList.remove("on");showTab("diario");openAdd(mealNow());$("photoIn").click()};
+$("pPhoto").onclick=()=>{$("ovPlus").classList.remove("on");showTab("diario");openAdd(mealNow());$("camIn").click()};
 $("pWeight").onclick=()=>{$("ovPlus").classList.remove("on");showTab("resumo");setTimeout(()=>$("wIn").focus(),50)};
 $("pMeals").onclick=()=>{$("ovPlus").classList.remove("on");showTab("alimentos")};
 $("pScan").onclick=()=>{$("ovPlus").classList.remove("on");showTab("diario");openScan()};
