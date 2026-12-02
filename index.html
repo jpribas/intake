@@ -96,7 +96,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .ib{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-size:20px}
 .ib:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .sum{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:14px 0 8px;margin-top:16px}
-.slides{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}
+.slides{transition:height .25s ease;align-items:flex-start;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}
 .slides::-webkit-scrollbar{display:none}
 .slide{flex:0 0 100%;scroll-snap-align:start;padding:0 18px;display:grid;align-content:start;gap:12px}
 .slide h3{margin:0;font:600 13px Inter,sans-serif;color:var(--mute);letter-spacing:.02em}
@@ -285,7 +285,7 @@ input{width:100%;font:16px Inter,sans-serif;color:var(--ink);background:var(--bg
     <button class="row" id="cloud"><span class="grow">Google Drive<small id="cloudtxt">Sincronizar entre telemóvel e PC</small></span><span class="go">☁</span></button>
   </div>
   <p class="note">Valores da lista base são aproximados (por 100 g).</p>
-  <p class="note">Intake · versão 27 · 02/12/2026</p>
+  <p class="note">Intake · versão 28 · 02/12/2026</p>
 </section>
 </div>
 
@@ -845,7 +845,9 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"){document.querySelec
 {const sl=$("slides"),dots=[...document.querySelectorAll(".dots i")];
  const idx=()=>Math.round(sl.scrollLeft/sl.clientWidth);
  const go=i=>sl.scrollTo({left:Math.max(0,Math.min(dots.length-1,i))*sl.clientWidth,behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});
- sl.addEventListener("scroll",()=>{const i=idx();dots.forEach((d,j)=>d.classList.toggle("on",j===i))},{passive:true});
+ const fit=()=>{const c=sl.children[idx()];if(c)sl.style.height=c.scrollHeight+"px"}; // altura = página visível (sem espaço vazio)
+ sl.addEventListener("scroll",()=>{const i=idx();dots.forEach((d,j)=>d.classList.toggle("on",j===i));clearTimeout(sl._f);sl._f=setTimeout(fit,80)},{passive:true});
+ new ResizeObserver(fit).observe(sl);[...sl.children].forEach(c=>new ResizeObserver(fit).observe(c));setTimeout(fit,0);
  $("sPrev").onclick=()=>go(idx()-1);$("sNext").onclick=()=>go(idx()+1);
  sl.addEventListener("keydown",e=>{if(e.key==="ArrowLeft")go(idx()-1);if(e.key==="ArrowRight")go(idx()+1)});sl.tabIndex=0;}
 /* ---- separadores ---- */
@@ -1167,7 +1169,10 @@ if(connected()){
     document.addEventListener("pointerdown",function once(e){if(e.target.closest("#cloud,#syncbar"))return;document.removeEventListener("pointerdown",once,true);autoSync(false)},true)}
   document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&token&&Date.now()<tokenExp-60000)autoSync(false)});
 }
-if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+if("serviceWorker" in navigator){const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register("sw.js").catch(()=>{});
+  // versão nova publicada → recarrega sozinho (os dados estão guardados no aparelho)
+  navigator.serviceWorker.addEventListener("controllerchange",()=>{if(had&&!window.__rl){window.__rl=1;location.reload()}});
+  document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")navigator.serviceWorker.getRegistration().then(r=>r&&r.update()).catch(()=>{})})}
 }
 </script>
 </body>
