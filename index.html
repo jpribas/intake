@@ -245,7 +245,7 @@ input{width:100%;font:16px Inter,sans-serif;color:var(--ink);background:var(--bg
 
   <div class="card" id="trainCard" hidden></div>
   <div class="card weigh" id="weighCard" hidden>
-    <div class="ch"><h2>⚖ Pesa-te hoje</h2><span class="k" id="weighTxt"></span></div>
+    <div class="ch"><h2>⚖ Pesa-te hoje <small style="font-weight:400;font-size:13px;color:var(--mute)">de manhã, em jejum</small></h2><span class="k" id="weighTxt"></span></div>
     <div class="wfree"><input id="weighIn" type="text" inputmode="decimal" placeholder="Peso (kg), ex.: 52,8" aria-label="Peso em kg"><button class="chip" id="weighOk">Guardar</button></div>
   </div>
   <div class="card close" id="closeCard" hidden></div>
@@ -285,7 +285,7 @@ input{width:100%;font:16px Inter,sans-serif;color:var(--ink);background:var(--bg
     <button class="row" id="cloud"><span class="grow">Google Drive<small id="cloudtxt">Sincronizar entre telemóvel e PC</small></span><span class="go">☁</span></button>
   </div>
   <p class="note">Valores da lista base são aproximados (por 100 g).</p>
-  <p class="note">Intake · versão 28 · 02/12/2026</p>
+  <p class="note">Intake · versão 29 · 07/12/2026</p>
 </section>
 </div>
 
@@ -807,10 +807,10 @@ function renderClose(CG){const el=$("closeCard"),t=new Date();t.setHours(12,0,0,
 $("closeCard").addEventListener("click",e=>{const b=e.target.closest("[data-qc]");if(!b)return;const [n,ks]=QC[+b.dataset.qc],ml="ce"; // o que falta para fechar o dia vai para a ceia
   D.entries.push(...ks.map(k=>{const f=QF[k];return {id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),meal:ml,name:f[0],g:f[1],kcal:f[2],p:f[3],c:f[4],f:f[5]}}));
   save("d-"+key(cur),D);render();toast(`Registado na ceia: ${n.replace(/^\S+\s/,"")}`)});
-/* ---- lembrete de pesagem (1×/semana) ---- */
+/* ---- lembrete de pesagem (dia sim, dia não) ---- */
 function renderWeigh(){const el=$("weighCard"),t=new Date();t.setHours(12,0,0,0);const today=Math.round((cur-t)/864e5)===0;
   const W=(S.weights||[]).slice().sort((a,b)=>a.d<b.d?-1:1),last=W[W.length-1],days=last?Math.floor((Date.now()-new Date(last.d+"T12:00").getTime())/864e5):999;
-  el.hidden=!today||days<7;if(!el.hidden)$("weighTxt").textContent=last?`última: ${String(last.kg).replace(".",",")} kg há ${days} dias`:"ainda sem pesagens"}
+  el.hidden=!today||days<2; /* pesagem dia sim, dia não */if(!el.hidden)$("weighTxt").textContent=last?`última: ${String(last.kg).replace(".",",")} kg há ${days} dias`:"ainda sem pesagens"}
 $("weighOk").onclick=()=>{const kg=+String($("weighIn").value).replace(",",".");if(!(kg>=30&&kg<=300)){$("weighIn").focus();return}
   const today=key(new Date());S.weights=[...(S.weights||[]).filter(x=>x.d!==today),{d:today,kg}].sort((a,b)=>a.d<b.d?-1:1).slice(-400);if(S.profile)S.profile.w=kg;
   save("settings",S);$("weighIn").value="";render();toast(`Peso guardado: ${String(kg).replace(".",",")} kg`)};
