@@ -331,6 +331,11 @@ input{width:100%;font:16px Inter,sans-serif;color:var(--ink);background:var(--bg
 .swk .on i{background:#fff;box-shadow:0 0 18px rgb(255 255 255/.5)}.swk .sw i{background:var(--c3)}.swk span{opacity:.7}
 #wVol.up{color:#2fd08f;font-weight:600}
 @media(prefers-reduced-motion:reduce){.sslide *,.sslide,#story .sbg i{animation:none!important;opacity:1!important;transform:none!important;filter:none!important}.sline path{stroke-dashoffset:0}}
+.nudge{display:flex;align-items:center;gap:12px;margin:10px 0;padding:12px 14px;border-radius:16px;background:color-mix(in srgb,var(--acc) 10%,var(--card));border:1px solid color-mix(in srgb,var(--acc) 30%,var(--line));font-size:14px;color:var(--ink)}
+.nudge[hidden]{display:none}.nudge .nt{flex:1;min-width:0}.nudge b{display:block;font-size:15px}.nudge .nb{min-height:40px;padding:0 14px;border-radius:12px;border:0;background:var(--acc);color:#fff;font-weight:600}.nudge .nx{border:0;background:none;color:var(--mute);font-size:16px;min-width:36px;min-height:36px}
+.shl{max-height:55vh;overflow:auto;border:1px solid var(--line);border-radius:14px;margin-top:8px}
+.shl label{display:flex;align-items:center;gap:12px;padding:12px 14px;border-top:1px solid var(--line);font-size:15px;cursor:pointer}.shl label:first-child{border-top:0}
+.shl label span{flex:1;min-width:0}.shl label em{font-style:normal;color:var(--mute);font-size:14px;white-space:nowrap}.shl input{width:22px;height:22px;min-height:0;flex:none;accent-color:var(--acc)}.shl label.ok span{text-decoration:line-through;color:var(--mute)}
 
 </style>
 </head>
@@ -384,6 +389,7 @@ input{width:100%;font:16px Inter,sans-serif;color:var(--ink);background:var(--bg
     <div class="ch"><h2>⚖ Pesa-te hoje <small style="font-weight:400;font-size:13px;color:var(--mute)">de manhã, em jejum</small></h2><span class="k" id="weighTxt"></span></div>
     <div class="wfree"><input id="weighIn" type="text" inputmode="decimal" placeholder="Peso (kg), ex.: 52,8" aria-label="Peso em kg"><button class="chip" id="weighOk">Guardar</button></div>
   </div>
+  <div class="nudge" id="nudge" hidden></div>
   <div class="card close" id="closeCard" hidden></div>
   <div id="meals"></div>
   <p class="note" id="status">A carregar…</p>
@@ -418,11 +424,12 @@ input{width:100%;font:16px Inter,sans-serif;color:var(--ink);background:var(--bg
     <button class="row" id="bkOut"><span class="grow">Cópia de segurança<small>Guarda num ficheiro os dados da Intake e do Output</small></span><span class="go">⤓</span></button>
     <button class="row" id="bkIn"><span class="grow">Restaurar cópia<small>Repõe os dados a partir de um ficheiro de cópia</small></span><span class="go">⤒</span></button>
     <input type="file" id="bkFile" accept=".json,application/json" hidden>
+    <button class="row" id="shopBtn"><span class="grow">Lista de compras<small>Para uma semana, com base no que comeste nas últimas 2</small></span><span class="go">›</span></button>
     <button class="row" id="repBtn"><span class="grow">Relatórios<small>Os teus meses e o Wrapped da comida</small></span><span class="go">›</span></button>
     <button class="row" id="cloud"><span class="grow">Google Drive<small id="cloudtxt">Sincronizar entre telemóvel e PC</small></span><span class="go">☁</span></button>
   </div>
   <p class="note">Valores da lista base são aproximados (por 100 g).</p>
-  <p class="note">Intake · versão 30 · 07/12/2026</p>
+  <p class="note">Intake · versão 31 · 07/12/2026</p>
 </section>
 </div>
 
@@ -556,6 +563,11 @@ input{width:100%;font:16px Inter,sans-serif;color:var(--ink);background:var(--bg
   <div class="acts"><button id="gX">Cancelar</button><button class="pri" id="gOk">Guardar</button></div>
 </div></div>
 
+<div class="ov" id="ovShop"><div class="sh" role="dialog" aria-modal="true" aria-labelledby="shT">
+  <h2 id="shT">Lista de compras</h2><p class="small" id="shInfo"></p>
+  <div id="shList" class="shl"></div>
+  <div class="acts"><button id="shClr">Limpar ✓</button><button id="shCopy">Copiar</button><button id="shX">Fechar</button></div>
+</div></div>
 <!-- relatórios (stories) -->
 <div id="story" aria-modal="true" role="dialog" aria-label="Relatório"><div class="sbg"><i class="b1"></i><i class="b2"></i><i class="b3"></i></div><div class="sgrain"></div>
   <div class="sbars" id="sBars"></div><div class="sbrand">Intake</div><button class="sx snd" id="sSnd" aria-label="Som"></button><button class="sx" id="sX" aria-label="Fechar"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
@@ -695,7 +707,7 @@ function render(){
   const mk=MEALS.map(([id,n])=>[n,tot(D.entries.filter(e=>e.meal===id)).k]),mx=Math.max(1,...mk.map(x=>x[1]));
   $("permeal").innerHTML=T.k?mk.map(([n,k])=>`<div class="r"><span>${n}</span><div class="bar"><i style="width:${k/mx*100}%;background:var(--acc)"></i></div><span>${r0(k)}</span></div>`).join("")+
     `<p class="small" style="margin:0">Total ${r0(T.k)} kcal de ${KG}.</p>`:`<p class="small">Ainda não registaste nada neste dia.</p>`;
-  renderClose(CG);renderWeigh();
+  renderClose(CG);renderWeigh();renderNudge(rem);
   $("creCk").checked=!!D.cre;{let n=0;for(let i=D.cre?0:1;i<400;i++){const v=i===0?D:L.get("d-"+key(new Date(cur.getTime()-i*864e5)));if(v&&v.cre)n++;else break}
     $("creTxt").textContent=D.cre?(n>1?`Tomada ✓ · ${n} dias seguidos`:"Tomada hoje ✓"):(n?`Ainda não tomaste hoje · ${n} dia${n>1?"s":""} seguido${n>1?"s":""} até ontem`:"Ainda não tomaste hoje")}
   $("wk").textContent=`${D.water} / ${S.water} ml`;{const w=waterDue();$("wNudge").hidden=!w;if(w)$("wNudge").textContent=w;document.querySelector(".card.water").classList.toggle("due",!!w)}
@@ -1456,6 +1468,36 @@ function showSlide(first){const x=SR.sl[SR.i],stg=$("sStage"),st=$("story");
   document.addEventListener("keydown",e=>{if(!SR)return;if(e.key==="Escape")closeStory();if(e.key==="ArrowRight")go(1);if(e.key==="ArrowLeft")go(-1);if(e.key===" "){SR.paused=!SR.paused;st.classList.toggle("paused",SR.paused)}});
   document.addEventListener("visibilitychange",()=>{if(SR&&document.hidden){SR.paused=true;st.classList.add("paused")}else if(SR){SR.paused=false;st.classList.remove("paused")}});})();
 
+/*extras*/
+/* ================= aviso de refeição (só dentro da app) ================= */
+function entT(e){const t=parseInt(String(e.id||"").slice(0,8),36);return t>1.6e12&&t<4e12?t:0}
+function renderNudge(rem){const el=$("nudge");if(!el)return;const t=new Date();t.setHours(12,0,0,0);const today=Math.round((cur-t)/864e5)===0,now=Date.now(),h=new Date().getHours();
+  const off=+(localStorage.getItem("cal:nudgeOff")||0);if(!today||now<off||h<9||!$("closeCard").hidden){el.hidden=true;return}
+  const last=Math.max(0,...D.entries.map(entT)),since=last?(now-last)/36e5:null;let tt="",dd="";
+  if(!D.entries.length&&h>=11){tt="Ainda não registaste nada hoje.";dd=`Faltam ${Math.round(rem).toLocaleString("pt-PT")} kcal para a meta.`}
+  else if(h>=19&&rem>900){tt=`Faltam ${Math.round(rem).toLocaleString("pt-PT")} kcal e já são ${h}h.`;dd=`Divide: ~${Math.round(rem*.6/50)*50} ao jantar e ~${Math.round(rem*.4/50)*50} na ceia (um batido resolve).`}
+  else if(since!=null&&since>=4&&rem>300&&h<23){tt=`Já passaram ${Math.floor(since)}h desde a última refeição.`;dd=`Faltam ${Math.round(rem).toLocaleString("pt-PT")} kcal — que tal um lanche?`}
+  if(!tt){el.hidden=true;return}
+  el.hidden=false;el.innerHTML=`<div class="nt"><b>${tt}</b>${dd}</div><button class="nb" id="nGo">Registar</button><button class="nx" id="nX" aria-label="Dispensar durante 2 horas">✕</button>`;
+  $("nGo").onclick=()=>$("plus").click();$("nX").onclick=()=>{localStorage.setItem("cal:nudgeOff",String(Date.now()+2*36e5));el.hidden=true}}
+setInterval(()=>{if(!document.hidden)render()},5*60*1000);
+/* ================= lista de compras ================= */
+function shopData(){const tot={},days=[];for(let i=1;i<=14;i++){const d=new Date();d.setHours(12,0,0,0);d.setDate(d.getDate()-i);const v=L.get("d-"+key(d));if(v&&(v.entries||[]).length){days.push(1);
+    v.entries.forEach(e=>{const n=String(e.name||"").trim();if(!n)return;const k=n.toLowerCase();tot[k]=tot[k]||{n,g:0,x:0};tot[k].g+=+e.g||0;tot[k].x++})}}
+  const nd=days.length;return {nd,list:nd?Object.values(tot).map(x=>({...x,w:x.g/nd*7})).filter(x=>x.w>=20).sort((a,b)=>b.w-a.w):[]}}
+const qty=g=>g>=1000?(Math.round(g/100)/10).toLocaleString("pt-PT")+" kg":(Math.max(50,Math.round(g/50)*50))+" g";
+function renderShop(){const {nd,list}=shopData(),ck=L.get("shop")||{};
+  $("shInfo").textContent=nd<3?"Preciso de pelo menos 3 dias registados nas últimas 2 semanas.":`Média de ${nd} dias registados, para 7 dias. Quantidades em peso já pronto a comer (cozinhado) quando foi assim que registaste.`;
+  $("shList").innerHTML=nd<3?"":list.map((x,i)=>`<label class="${ck[x.n]?"ok":""}"><input type="checkbox" data-si="${i}" ${ck[x.n]?"checked":""}><span>${esc(x.n)}</span><em>${qty(x.w)}</em></label>`).join("");
+  $("shList").onchange=e=>{const c=e.target.closest("[data-si]");if(!c)return;const x=list[+c.dataset.si],o=L.get("shop")||{};if(c.checked)o[x.n]=1;else delete o[x.n];L.set("shop",o);c.parentElement.classList.toggle("ok",c.checked)};
+  $("shCopy").onclick=()=>{const o=L.get("shop")||{},t=list.filter(x=>!o[x.n]).map(x=>`- ${x.n}: ${qty(x.w)}`).join("\n");if(navigator.clipboard)navigator.clipboard.writeText("Lista de compras\n"+t).then(()=>toast("Lista copiada"),()=>toast("Não deu para copiar"))};
+  $("shClr").onclick=()=>{L.set("shop",{});renderShop()}}
+$("shopBtn").onclick=()=>{renderShop();$("ovShop").classList.add("on")};$("shX").onclick=()=>$("ovShop").classList.remove("on");
+/* ================= atalhos do ícone (?a=...) ================= */
+{const q=new URLSearchParams(location.search),a=q.get("a");if(a){history.replaceState(null,"",location.pathname);
+  if(a==="scan")openScan();else if(a==="peso")$("pWeight").click();else if(a==="refeicoes")showTab("alimentos");
+  else if(a==="pa"){const t=new Date();t.setHours(12,0,0,0);cur=t;loadDay();const y=L.get("d-"+key(new Date(t.getTime()-864e5))),Y=((y&&y.entries)||[]).filter(e=>e.meal==="pa");
+    if(!Y.length)toast("Ontem não registaste pequeno-almoço.");else{D.entries.push(...Y.map(x=>({...x,id:Date.now().toString(36)+Math.random().toString(36).slice(2,6)})));save("d-"+key(cur),D);render();toast(`Pequeno-almoço de ontem copiado (${Y.length} alimentos)`)}}}}
 renderRepBan();if(!$("repBan").hidden&&scrollY<150)requestAnimationFrame(()=>scrollTo(0,0));document.addEventListener("visibilitychange",()=>{if(!document.hidden)renderRepBan()});
 if("serviceWorker" in navigator){const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register("sw.js").catch(()=>{});
   // versão nova publicada → recarrega sozinho (os dados estão guardados no aparelho)
